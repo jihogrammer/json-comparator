@@ -90,7 +90,7 @@ class Comparator {
       } else if (ValueType.ARRAY === valueType) {
         result.push(new DiffRecord(key, this.#compareDepthArray(value, diffType), ValueType.ARRAY, diffType));
       } else {
-        result.push(new DiffRecord(key, value, ValueType.SCALAR, diffType));
+        result.push(new DiffRecord(key, value, valueType, diffType));
       }
     }
 
@@ -106,11 +106,11 @@ class Comparator {
       const valueType = ValueType.of(value);
 
       if (ValueType.OBJECT === valueType) {
-        result.push(new DiffRecord(key, this.#compareDepthObject(value, diffType), ValueType.OBJECT, diffType));
+        result.push(new DiffRecord(null, this.#compareDepthObject(value, diffType), ValueType.OBJECT, diffType));
       } else if (ValueType.ARRAY === valueType) {
-        result.push(new DiffRecord(key, this.#compareDepthArray(value, diffType), ValueType.ARRAY, diffType));
+        result.push(new DiffRecord(null, this.#compareDepthArray(value, diffType), ValueType.ARRAY, diffType));
       } else {
-        result.push(new DiffRecord(key, value, ValueType.SCALAR, diffType));
+        result.push(new DiffRecord(null, value, valueType, diffType));
       }
     }
 
@@ -128,10 +128,10 @@ class Comparator {
         result.push(new DiffRecord(key, this.#compareArray(asis, tobe), ValueType.ARRAY, DiffType.EXACTED));
       } else {
         if (asis === tobe) {
-          result.push(new DiffRecord(key, asis, ValueType.SCALAR, DiffType.EXACTED));
+          result.push(new DiffRecord(key, asis, asisType, DiffType.EXACTED));
         } else {
-          result.push(new DiffRecord(key, asis, ValueType.SCALAR, DiffType.DELETED));
-          result.push(new DiffRecord(key, tobe, ValueType.SCALAR, DiffType.CREATED));
+          result.push(new DiffRecord(key, asis, asisType, DiffType.DELETED));
+          result.push(new DiffRecord(key, tobe, tobeType, DiffType.CREATED));
         }
       }
     } else {
