@@ -37,7 +37,21 @@ because its type changed from number to string.
 The same flow works for settings JSON: paste the old and new config and
 read the highlighted lines instead of scanning both files. Nested objects
 are compared recursively, and arrays are compared element by element, so
-reordering an array counts as a change.
+reordering an array counts as a change — unless the items carry an
+identifier, as described next.
+
+### Reordered lists with identifiers
+
+When every item of an array is an object with a unique identifier field
+(`id`, `_id`, `key`, or `name`, tried in that order), items are matched
+by that field instead of by position. The opening bracket is annotated
+with the field used, for example `[  // matched by "id"`, and an item
+whose relative order changed is highlighted with a note such as
+`{  // moved [0] → [2]` instead of showing up as deleted + created.
+Inserting or removing an item in the middle likewise shows only that
+item, and changes inside a matched item still diff normally. If the
+identifier is missing, duplicated, or changes type between the two
+sides, the array falls back to position-by-position comparison.
 
 ### Share a comparison as a link
 
