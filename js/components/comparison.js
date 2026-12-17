@@ -5,6 +5,7 @@ import { ValueType, DiffType } from "../utils/compare.js";
 const BACKGROUND_COLOR_RED = "rgba(255, 0, 0, 33%)";
 const BACKGROUND_COLOR_GREEN = "rgba(0, 255, 0, 33%)";
 const BACKGROUND_COLOR_YELLOW = "rgba(255, 255, 0, 33%)";
+const BACKGROUND_COLOR_BLUE = "rgba(0, 0, 255, 20%)";
 
 class Comparison {
   #element;
@@ -60,7 +61,7 @@ class Comparison {
       } else if (DiffType.CREATED === record.diffType) {
         this.#createRowElement(record.key, [null, ValueType.ARRAY === record.valueType ? "[" : "{"], depth, prevRecord, false, list);
       } else {
-        this.#createRowElement(record.key, ValueType.ARRAY === record.valueType ? "[" : "{", depth, prevRecord, false, list);
+        this.#createRowElement(record.key, ValueType.ARRAY === record.valueType ? "[" : "{", depth, prevRecord, false, list, this.#annotationOf(record));
       }
 
       record.value.forEach((v, i) => {
@@ -79,7 +80,22 @@ class Comparison {
     }
   }
 
-  #createRowElement = (key, value, depth, prevRecord, nextRecord, list) => {
+  // Notes for identifier-matched arrays/items, shown after the opening
+  // bracket: which field items were matched by, and where a moved item
+  // came from / went to. Moved rows also get a blue background so a pure
+  // reorder is visible without looking like a content change.
+  #annotationOf = (record) => {
+    const notes = [];
+    if (record.matchedBy) {
+      notes.push(`matched by "${record.matchedBy}"`);
+    }
+    if (record.movedFrom !== null && record.movedFrom !== undefined) {
+      notes.push(`moved [${record.movedFrom}] → [${record.movedTo}]`);
+    }
+    return notes.length ? { text: notes.join(", "), moved: notes.some((n) => n.startsWith("moved")) } : null;
+  };
+
+  #createRowElement = (key, value, depth, prevRecord, nextRecord, list, annotation = null) => {
     if (key && prevRecord && key === prevRecord.key) {
       if ("object" === typeof(value) && value.constructor === Array) {
         value = [prevRecord.value, value[1]];
@@ -168,10 +184,19 @@ class Comparison {
         }
       }
     } else {
+      const suffix = annotation ? `  // ${annotation.text}` : "";
       asisNumber.innerText = ++this.#asisLineNumber;
-      asisContents.innerText = this.#formatContents(key, value, depth, asisHasNext);
+      asisContents.innerText = this.#formatContents(key, value, depth, asisHasNext) + suffix;
       tobeNumber.innerText = ++this.#tobeLineNumber;
-      tobeContents.innerText = this.#formatContents(key, value, depth, tobeHasNext);
+      tobeContents.innerText = this.#formatContents(key, value, depth, tobeHasNext) + suffix;
+      if (annotation?.moved) {
+        asisNumber.style.backgroundColor = BACKGROUND_COLOR_BLUE;
+        asisTD.style.backgroundColor = BACKGROUND_COLOR_BLUE;
+        asisContents.style.backgroundColor = BACKGROUND_COLOR_BLUE;
+        tobeNumber.style.backgroundColor = BACKGROUND_COLOR_BLUE;
+        tobeTD.style.backgroundColor = BACKGROUND_COLOR_BLUE;
+        tobeContents.style.backgroundColor = BACKGROUND_COLOR_BLUE;
+      }
     }
 
     this.#asisTable.appendChild(asisTR);
